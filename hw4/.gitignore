@@ -1,0 +1,2 @@
+# Host-local training output directory (also matches a symlink).
+/data

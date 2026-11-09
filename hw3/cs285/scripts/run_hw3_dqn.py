@@ -194,6 +194,10 @@ def run_training_loop(config: dict, logger: Logger, args: argparse.Namespace):
                     video_title="eval_rollouts",
                 )
 
+    env.close()
+    eval_env.close()
+    render_env.close()
+
 
 def main():
     parser = argparse.ArgumentParser()

@@ -1,0 +1,2 @@
+# CUDA 12.1 build supports the server's H100 (sm_90); original torch 1.13 does not.
+torch==2.3.1

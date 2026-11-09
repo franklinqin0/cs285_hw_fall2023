@@ -123,11 +123,14 @@ class SACBootstrappingTest(unittest.TestCase):
     def test_rollouts_respect_truncation_and_length_limit(self):
         env = self.config["make_env"]()
         try:
-            path = utils.sample_trajectory(env, self.agent, max_length=1000)
-            self.assertEqual(len(path["reward"]), 200)
-            self.assertTrue(path["terminal"][-1])
-            path = utils.sample_trajectory(env, self.agent, max_length=7)
-            self.assertEqual(len(path["reward"]), 7)
+            with patch.object(env, "close", wraps=env.close) as close:
+                path = utils.sample_trajectory(env, self.agent, max_length=1000)
+                self.assertEqual(len(path["reward"]), 200)
+                self.assertTrue(path["terminal"][-1])
+                path = utils.sample_trajectory(env, self.agent, max_length=7)
+                self.assertEqual(len(path["reward"]), 7)
+                # Repeated evaluations must retain the caller's render context.
+                close.assert_not_called()
         finally:
             env.close()
 

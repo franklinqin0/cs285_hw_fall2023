@@ -151,4 +151,4 @@ class Reacher7DOFEnv(mujoco_env.MujocoEnv, utils.EzPickle):
     ):
         ren = super().render()
         self.renderer.render_step()
-        return [ren[0]]
+        return ren

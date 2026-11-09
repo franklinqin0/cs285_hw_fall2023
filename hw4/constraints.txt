@@ -1,0 +1,6 @@
+# Compatibility pins for the original 2023 dependencies.
+numpy==1.23.5
+protobuf==3.19.6
+pillow==9.5.0
+setuptools==65.5.0
+wheel==0.38.4

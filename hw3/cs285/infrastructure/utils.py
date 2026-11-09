@@ -14,7 +14,7 @@ from typing import Dict, Tuple, List
 def sample_trajectory(
     env: gym.Env, policy: MLPPolicy, max_length: int, render: bool = False
 ) -> Dict[str, np.ndarray]:
-    """Sample a rollout in the environment from a policy."""
+    """Sample a rollout; the caller owns and closes the reusable environment."""
     ob, _ = env.reset()
     obs, acs, rewards, next_obs, terminals, image_obs = [], [], [], [], [], []
     steps = 0
@@ -63,8 +63,6 @@ def sample_trajectory(
     episode_statistics = {"l": steps, "r": np.sum(rewards)}
     if "episode" in info:
         episode_statistics.update(info["episode"])
-
-    env.close()
 
     return {
         "observation": np.array(obs, dtype=np.float32),

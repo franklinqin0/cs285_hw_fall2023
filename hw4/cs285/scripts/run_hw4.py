@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 import time
 from typing import Optional
@@ -6,7 +8,6 @@ import yaml
 from cs285 import envs
 
 from cs285.agents.model_based_agent import ModelBasedAgent
-from cs285.agents.soft_actor_critic import SoftActorCritic
 from cs285.infrastructure.replay_buffer import ReplayBuffer
 import cs285.env_configs
 
@@ -102,6 +103,8 @@ def run_training_loop(
     # if doing MBPO, initialize SAC and make that our main agent that we use to
     # collect data and evaluate
     if sac_config is not None:
+        from cs285.agents.soft_actor_critic import SoftActorCritic
+
         sac_agent = SoftActorCritic(
             env.observation_space.shape,
             env.action_space.shape[0],

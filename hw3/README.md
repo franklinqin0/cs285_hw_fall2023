@@ -173,3 +173,39 @@ so they are not exact training-resume checkpoints.
 If the NVIDIA EGL driver stalls in `mjr_readPixels`, prefix the launch command
 with `MUJOCO_GL=osmesa LP_NUM_THREADS=1` to render videos on the CPU while
 retaining CUDA Graph training on the selected GPU. This requires libOSMesa.
+
+## Re-recording checkpoint videos
+
+The 2026-09-13 full Humanoid SAC and REDQ runs recorded a valid step-0 video,
+then black videos from step 5,000 onward. The rollout helper closed the shared
+environment after each episode, freeing its render context before later
+evaluations reused it. `sample_trajectory` now leaves environment ownership
+with its caller; the training runners close environments when finished.
+
+Record fresh stochastic evaluation episodes from a run's final checkpoint
+and saved `run_config.json`, using the HW3 Python environment, from `hw3`:
+
+```bash
+MUJOCO_GL=osmesa LP_NUM_THREADS=1 python cs285/scripts/record_sac_checkpoint.py \
+  --run_dir data/<original-run> \
+  --output_dir /workdir/cs285-hw3/recordings/<new-run> \
+  --num_episodes 3 --seed 1
+```
+
+The output directory must be new. The script loads all network weights
+strictly, evaluates on CPU without training, checks for black/static video,
+and writes MP4s, TensorBoard videos, and `recording.json` with source checkpoint,
+configuration, seeds, episode returns, lengths, and rendering settings.
+These are new rollouts of final weights, not recovered historical rollouts.
+TensorBoard displays the animated videos under Images, with tags
+`rerecorded_episode_1`, `rerecorded_episode_2`, and `rerecorded_episode_3`.
+
+The 2026-11-05 re-recordings are stored on the recording host at
+`/workdir/cs285-hw3/humanoid_rerecorded_20261105T125709/{sac,redq}`.
+`data/humanoid_rerecorded_20261105T125709` links to that host-local directory,
+so `tensorboard --logdir data` can discover them on the same host. To view
+only these recordings:
+
+```bash
+tensorboard --logdir /workdir/cs285-hw3/humanoid_rerecorded_20261105T125709
+```
