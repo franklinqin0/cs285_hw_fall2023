@@ -1,2 +1,4 @@
 # CUDA 12.1 build supports the server's H100 (sm_90); original torch 1.13 does not.
 torch==2.3.1
+# The pip.sankuai.com mirror has no mujoco 2.2.0; 2.2.2 is the closest release.
+mujoco==2.2.2

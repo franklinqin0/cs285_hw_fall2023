@@ -10,7 +10,9 @@ From the repository root:
     cd hw4
     python cs285/scripts/run_hw4.py --help
 
-The environment is /workdir/cs285-hw4/.venv (Python 3.10).
+The environment is <repo parent>/cs285-hw4-runtime/.venv (Python 3.10), on shared
+dolphinfs storage, so it is built once and reused from every host. Override the
+location with CS285_HW4_RUNTIME.
 setup_env.sh uses uv and the internal pip.sankuai.com mirror. It requires
 Python 3.10, a C++ compiler, and system EGL/OpenGL libraries (already present
 on the configured host). Set CS285_HW4_INDEX_URL to use another package index.

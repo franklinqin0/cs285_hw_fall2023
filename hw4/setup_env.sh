@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 hw4_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-export CS285_HW4_RUNTIME="${CS285_HW4_RUNTIME:-/workdir/cs285-hw4}"
+export CS285_HW4_RUNTIME="${CS285_HW4_RUNTIME:-$(cd -- "$hw4_dir/../.." && pwd)/cs285-hw4-runtime}"
 export UV_CACHE_DIR="$CS285_HW4_RUNTIME/cache/uv"
 export TMPDIR="$CS285_HW4_RUNTIME/tmp"
 mkdir -p "$UV_CACHE_DIR" "$TMPDIR" "$CS285_HW4_RUNTIME/data"

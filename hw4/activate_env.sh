@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Source this file from Bash: source hw4/activate_env.sh
-export CS285_HW4_RUNTIME="${CS285_HW4_RUNTIME:-/workdir/cs285-hw4}"
+# Default: <repo parent>/cs285-hw4-runtime on shared storage, so every host reuses one venv.
+export CS285_HW4_RUNTIME="${CS285_HW4_RUNTIME:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)/cs285-hw4-runtime}"
 if [[ ! -f "$CS285_HW4_RUNTIME/.venv/bin/activate" ]]; then
     echo "Run bash hw4/setup_env.sh first on this host." >&2
     return 1
