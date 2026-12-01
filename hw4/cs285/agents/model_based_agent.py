@@ -54,6 +54,8 @@ class ModelBasedAgent(nn.Module):
         self.optimizer = make_optimizer(self.dynamics_models.parameters())
         self.loss_fn = nn.MSELoss()
 
+        self.eps = 1e-8
+
         # keep track of statistics for both the model input (obs & act) and
         # output (obs delta)
         self.register_buffer(
@@ -89,7 +91,14 @@ class ModelBasedAgent(nn.Module):
         # directly
         # HINT 3: make sure to avoid any risk of dividing by zero when
         # normalizing vectors by adding a small number to the denominator!
-        loss = ...
+        obs_acs = torch.cat([obs, acs], dim=-1) # concat
+        obs_acs_norm = (obs_acs - self.obs_acs_mean) / (self.obs_acs_std + self.eps)
+        
+        target_delta = next_obs - obs
+        target_delta_norm = (target_delta - self.obs_delta_mean) / (self.obs_delta_std + self.eps)
+        pred_delta_norm = self.dynamics_models[i](obs_acs_norm)
+
+        loss = self.loss_fn(pred_delta_norm, target_delta_norm)
 
         self.optimizer.zero_grad()
         loss.backward()
@@ -111,10 +120,13 @@ class ModelBasedAgent(nn.Module):
         acs = ptu.from_numpy(acs)
         next_obs = ptu.from_numpy(next_obs)
         # TODO(student): update the statistics
-        self.obs_acs_mean = ...
-        self.obs_acs_std = ...
-        self.obs_delta_mean = ...
-        self.obs_delta_std = ...
+        obs_acs = torch.cat([obs, acs], dim=-1)
+        self.obs_acs_mean = obs_acs.mean(0)
+        self.obs_acs_std = obs_acs.std(0)
+
+        obs_delta = next_obs - obs
+        self.obs_delta_mean = obs_delta.mean(0)
+        self.obs_delta_std = obs_delta.std(0)
 
     @torch.no_grad()
     def get_dynamics_predictions(
@@ -135,6 +147,11 @@ class ModelBasedAgent(nn.Module):
         # HINT: make sure to *unnormalize* the NN outputs (observation deltas)
         # Same hints as `update` above, avoid nasty divide-by-zero errors when
         # normalizing inputs!
+        obs_acs = torch.cat([obs, acs], dim=-1) # concat
+        obs_acs_norm = (obs_acs - self.obs_acs_mean) / (self.obs_acs_std + self.eps)
+        pred_delta_norm = self.dynamics_models[i](obs_acs_norm)
+        pred_delta = pred_delta_norm * self.obs_delta_std + self.obs_delta_mean
+        pred_next_obs = obs + pred_delta
         return ptu.to_numpy(pred_next_obs)
 
     def evaluate_action_sequences(self, obs: np.ndarray, action_sequences: np.ndarray):
@@ -160,7 +177,7 @@ class ModelBasedAgent(nn.Module):
         obs = np.tile(obs, (self.ensemble_size, self.mpc_num_action_sequences, 1))
 
         # TODO(student): for each batch of actions in in the horizon...
-        for acs in ...:
+        for acs in action_sequences.transpose(1, 0, 2): # acs w/ shape (mpc_num_action_sequences, ac_dim)
             assert acs.shape == (self.mpc_num_action_sequences, self.ac_dim)
             assert obs.shape == (
                 self.ensemble_size,
@@ -170,7 +187,10 @@ class ModelBasedAgent(nn.Module):
 
             # TODO(student): predict the next_obs for each rollout
             # HINT: use self.get_dynamics_predictions
-            next_obs = ...
+            next_obs = np.stack([
+                self.get_dynamics_predictions(i, obs[i], acs)
+                for i in range(self.ensemble_size)
+            ])
             assert next_obs.shape == (
                 self.ensemble_size,
                 self.mpc_num_action_sequences,
@@ -183,7 +203,11 @@ class ModelBasedAgent(nn.Module):
             # respectively, and returns a tuple of `(rewards, dones)`. You can 
             # ignore `dones`. You might want to do some reshaping to make
             # `next_obs` and `acs` 2-dimensional.
-            rewards = ...
+            rewards, _ = self.env.get_reward(
+                next_obs.reshape(-1, self.ob_dim),
+                np.tile(acs, (self.ensemble_size, 1))
+            )
+            rewards = rewards.reshape(self.ensemble_size, self.mpc_num_action_sequences)
             assert rewards.shape == (self.ensemble_size, self.mpc_num_action_sequences)
 
             sum_of_rewards += rewards
